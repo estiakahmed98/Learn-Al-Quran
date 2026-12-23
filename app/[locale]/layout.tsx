@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { maintenanceMode } from "@/lib/maintenance";
 import { Suspense } from "react";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -31,6 +32,9 @@ export function generateStaticParams() {
 export async function generateMetadata(props: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
+  if (maintenanceMode) {
+    return { title: "Security Maintenance", robots: { index: false, follow: false } };
+  }
   const params = await props.params;
   const locale = hasLocale(routing.locales, params.locale)
     ? params.locale
@@ -140,6 +144,14 @@ export default async function RootLayout(props: {
 
   if (!hasLocale(routing.locales, params.locale)) {
     notFound();
+  }
+
+  if (maintenanceMode) {
+    return (
+      <html lang="en">
+        <body className="font-body">{children}</body>
+      </html>
+    );
   }
 
   const settings = await getSiteSettings();

@@ -1,3 +1,5 @@
+import SecurityMaintenance from "./SecurityMaintenance";
+import { maintenanceMode } from "@/lib/maintenance";
 import type { Metadata } from "next";
 import Hero from "@/components/home/Hero";
 import About from "@/components/home/About";
@@ -20,6 +22,7 @@ import JsonLd from "@/components/shared/JsonLd";
 export async function generateMetadata({ params }: {
   params: Promise<{ locale: Locale }>;
 }): Promise<Metadata> {
+  if (maintenanceMode) return {};
   const { locale } = await params;
   return publicPageMetadata(locale, "/", {
     title: { absolute: homeTitle },
@@ -69,6 +72,8 @@ async function getHomeData() {
 }
 
 export default async function HomePage() {
+  if (maintenanceMode) return <SecurityMaintenance />;
+
   const [{ courses, teachers, reviews, faqs, settings }, locale] = await Promise.all([
     getHomeData(),
     getLocale(),

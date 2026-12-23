@@ -6,6 +6,7 @@ const mediaOrigin = new URL(process.env.API_URL || "http://127.0.0.1:8000/api/v1
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   poweredByHeader: false,
   compress: true,
   outputFileTracingIncludes: {

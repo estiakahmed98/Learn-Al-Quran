@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
+import { maintenanceMode } from "@/lib/maintenance";
 
 const intlMiddleware = createMiddleware(routing);
 const canonicalUrl = new URL(
@@ -27,6 +28,17 @@ export async function proxy(request: NextRequest) {
     destination.hostname = canonicalHost;
     destination.port = canonicalUrl.port;
     return NextResponse.redirect(destination, 308);
+  }
+
+  if (maintenanceMode) {
+    if (!["GET", "HEAD"].includes(request.method) || pathname === "/api" || pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
+    }
+    const home = `/${routing.defaultLocale}`;
+    if (pathname !== home) {
+      return NextResponse.redirect(new URL(home, request.url), 307);
+    }
+    return intlMiddleware(request);
   }
 
   if (pathname.startsWith("/auth")) {
@@ -68,6 +80,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (pathname.startsWith("/api") || pathname.startsWith("/_vercel") || pathname.includes(".")) {
+    return NextResponse.next();
+  }
+
   const hasLocalePrefix = routing.locales.some(
     (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)
   );
@@ -81,15 +97,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/admin",
-    "/admin/:path*",
-    "/teacher",
-    "/teacher/:path*",
-    "/student",
-    "/student/:path*",
-    "/auth",
-    "/auth/:path*",
-    "/((?!api|_next|_vercel|auth|.*\\..*).*)"
-  ]
+  matcher: ["/((?!_next/|favicon.ico$).*)"]
 };
