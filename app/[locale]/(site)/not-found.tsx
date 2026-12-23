@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { maintenanceMode } from "@/lib/maintenance";
 
 export default async function NotFound() {
+  if (maintenanceMode) return null;
+
   const t = await getTranslations("notFound");
 
   return (

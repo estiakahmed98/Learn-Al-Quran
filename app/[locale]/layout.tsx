@@ -26,6 +26,9 @@ import { routing } from "@/i18n/routing";
 import { buildAlternates, homeTitle, homeDescription } from "@/lib/seo";
 
 export function generateStaticParams() {
+  // The proxy blocks these routes at request time, but not during prerendering.
+  if (maintenanceMode) return [];
+
   return routing.locales.map((locale) => ({ locale }));
 }
 
@@ -33,7 +36,11 @@ export async function generateMetadata(props: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   if (maintenanceMode) {
-    return { title: "Security Maintenance", robots: { index: false, follow: false } };
+    return {
+      metadataBase: new URL(siteUrl),
+      title: "Security Maintenance",
+      robots: { index: false, follow: false },
+    };
   }
   const params = await props.params;
   const locale = hasLocale(routing.locales, params.locale)
